@@ -140,6 +140,12 @@ import java.util.Set;
 import java.util.zip.CheckedInputStream;
 import java.util.zip.CRC32;
 
+//Add Begin by cheng-he for FP4-915 on 2021/06/18
+import com.android.internal.telephony.dataconnection.ApnSettingUtils;
+import com.android.internal.telephony.uicc.IccRecords;
+import com.android.internal.telephony.uicc.UiccController;
+//Add End by cheng-he for FP4-915 on 2021/06/18
+
 public class TelephonyProvider extends ContentProvider
 {
     private static final String DATABASE_NAME = "telephony.db";
@@ -3197,6 +3203,15 @@ public class TelephonyProvider extends ContentProvider
 
         if (DBG) log("match current APN size:  " + ret.getCount());
 
+        //Add Begin by cheng-he for FP4-915 on 2021/06/18
+        IccRecords iccRecords = UiccController.getInstance().getIccRecords(
+                SubscriptionManager.getPhoneId(subId), UiccController.APP_FAM_3GPP);
+        if (iccRecords == null) {
+            loge("iccRecords is null");
+            return null;
+        }
+        //Add End by cheng-he for FP4-915 on 2021/06/18
+
         String[] columnNames = projectionIn != null ? projectionIn : ret.getColumnNames();
         MatrixCursor currentCursor = new MatrixCursor(columnNames);
         MatrixCursor parentCursor = new MatrixCursor(columnNames);
@@ -3214,10 +3229,16 @@ public class TelephonyProvider extends ContentProvider
                 data.add(ret.getString(ret.getColumnIndex(column)));
             }
 
-            boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
+            //Modified Begin by cheng-he for FP4-915 on 2021/06/18
+            /*boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && tm.matchesCurrentSimOperator(ret.getString(numericIndex),
                             getMvnoTypeIntFromString(ret.getString(mvnoIndex)),
+                            ret.getString(mvnoDataIndex));*/
+            boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
+                    && ApnSettingUtils.mvnoMatches(iccRecords,
+                            getMvnoTypeIntFromString(ret.getString(mvnoIndex)),
                             ret.getString(mvnoDataIndex));
+            //Modified End by cheng-he for FP4-915 on 2021/06/18
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
                     && TextUtils.isEmpty(ret.getString(mvnoIndex));
