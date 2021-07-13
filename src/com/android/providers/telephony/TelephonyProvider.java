@@ -3242,8 +3242,7 @@ public class TelephonyProvider extends ContentProvider
                             ret.getString(mvnoDataIndex));*/
             boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ApnSettingUtils.mvnoMatches(iccRecords,
-                            getMvnoTypeIntFromString(ret.getString(mvnoIndex)),
-                            ret.getString(mvnoDataIndex));
+                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex));
             //Modified End by cheng-he for FP4-915 on 2021/06/18
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
