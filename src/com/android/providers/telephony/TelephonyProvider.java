@@ -3242,7 +3242,7 @@ public class TelephonyProvider extends ContentProvider
                             ret.getString(mvnoDataIndex));*/
             boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ApnSettingUtils.mvnoMatches(iccRecords,
-                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex));
+                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex), subId);
             //Modified End by cheng-he for FP4-915 on 2021/06/18
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
@@ -4113,6 +4113,10 @@ public class TelephonyProvider extends ContentProvider
                         + " AND " + IS_NOT_OWNED_BY_DPC;
             }
         }
+
+        // add by T2M.dengxiangyu for FP4-1630 2021-07-09, apn of MVNO maybe more than 1
+        where = NUMERIC + "='" + simOperator + "'"
+                + " AND " + IS_NOT_OWNED_BY_DPC;
         return where;
     }
 
