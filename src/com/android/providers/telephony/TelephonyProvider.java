@@ -140,6 +140,10 @@ import java.util.Set;
 import java.util.zip.CheckedInputStream;
 import java.util.zip.CRC32;
 
+import com.android.internal.telephony.dataconnection.ApnSettingUtils;
+import com.android.internal.telephony.uicc.IccRecords;
+import com.android.internal.telephony.uicc.UiccController;
+
 public class TelephonyProvider extends ContentProvider
 {
     private static final String DATABASE_NAME = "telephony.db";
@@ -3186,8 +3190,13 @@ public class TelephonyProvider extends ContentProvider
         // For query db one time, append all conditions in one selection and separate results after
         // the query is completed. IMSI has special match rule, so just query the MCC / MNC and
         // filter the MVNO by ourselves
-        qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "' OR " +
+        if (carrierId != TelephonyManager.UNKNOWN_CARRIER_ID) {
+            qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "' OR " +
                 CARRIER_ID + " = '" + carrierId + "'");
+        }
+        else {
+            qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "'");
+        }
 
         ret = qb.query(db, null, selection, selectionArgs, null, null, sort);
         if (ret == null) {
@@ -3196,6 +3205,13 @@ public class TelephonyProvider extends ContentProvider
         }
 
         if (DBG) log("match current APN size:  " + ret.getCount());
+
+        IccRecords iccRecords = UiccController.getInstance().getIccRecords(
+                SubscriptionManager.getPhoneId(subId), UiccController.APP_FAM_3GPP);
+        if (iccRecords == null) {
+            loge("iccRecords is null");
+            return null;
+        }
 
         String[] columnNames = projectionIn != null ? projectionIn : ret.getColumnNames();
         MatrixCursor currentCursor = new MatrixCursor(columnNames);
@@ -3215,9 +3231,8 @@ public class TelephonyProvider extends ContentProvider
             }
 
             boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
-                    && tm.matchesCurrentSimOperator(ret.getString(numericIndex),
-                            getMvnoTypeIntFromString(ret.getString(mvnoIndex)),
-                            ret.getString(mvnoDataIndex));
+                    && ApnSettingUtils.mvnoMatches(iccRecords,
+                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex), subId);
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
                     && TextUtils.isEmpty(ret.getString(mvnoIndex));
@@ -4087,6 +4102,9 @@ public class TelephonyProvider extends ContentProvider
                         + " AND " + IS_NOT_OWNED_BY_DPC;
             }
         }
+
+        where = NUMERIC + "='" + simOperator + "'"
+                + " AND " + IS_NOT_OWNED_BY_DPC;
         return where;
     }
 
