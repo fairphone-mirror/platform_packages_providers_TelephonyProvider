@@ -152,6 +152,12 @@ import java.util.stream.Collectors;
 import java.util.zip.CheckedInputStream;
 import java.util.zip.CRC32;
 
+//Add Begin by cheng-he for FP4-915 on 2021/06/18
+import com.android.internal.telephony.dataconnection.ApnSettingUtils;
+import com.android.internal.telephony.uicc.IccRecords;
+import com.android.internal.telephony.uicc.UiccController;
+//Add End by cheng-he for FP4-915 on 2021/06/18
+
 public class TelephonyProvider extends ContentProvider
 {
     private static final String DATABASE_NAME = "telephony.db";
@@ -4137,6 +4143,15 @@ public class TelephonyProvider extends ContentProvider
 
         if (DBG) log("match current APN size:  " + ret.getCount());
 
+        //Add Begin by cheng-he for FP4-915 on 2021/06/18
+        IccRecords iccRecords = UiccController.getInstance().getIccRecords(
+                SubscriptionManager.getPhoneId(subId), UiccController.APP_FAM_3GPP);
+        if (iccRecords == null) {
+            loge("iccRecords is null");
+            return null;
+        }
+        //Add End by cheng-he for FP4-915 on 2021/06/18
+
         String[] columnNames = projectionIn != null ? projectionIn : ret.getColumnNames();
         MatrixCursor currentCursor = new MatrixCursor(columnNames);
         MatrixCursor parentCursor = new MatrixCursor(columnNames);
@@ -4175,7 +4190,7 @@ public class TelephonyProvider extends ContentProvider
                             ret.getString(mvnoDataIndex));*/
             boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ApnSettingUtils.mvnoMatches(iccRecords,
-                    ret.getString(mvnoIndex), ret.getString(mvnoDataIndex));
+                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex), subId);
             //Modified End by cheng-he for FP4-915 on 2021/06/18
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
