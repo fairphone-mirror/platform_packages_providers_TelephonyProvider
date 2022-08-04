@@ -4132,8 +4132,15 @@ public class TelephonyProvider extends ContentProvider
         // For query db one time, append all conditions in one selection and separate results after
         // the query is completed. IMSI has special match rule, so just query the MCC / MNC and
         // filter the MVNO by ourselves
-        qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "' OR " +
-                CARRIER_ID + " = '" + carrierId + "'");
+
+        //Modified Begin by cheng-he for FP4-915 on 2021/07/01
+        if (carrierId != TelephonyManager.UNKNOWN_CARRIER_ID) {
+            qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "' OR " + CARRIER_ID + " = '" + carrierId + "'");
+        }
+        else {
+            qb.appendWhereStandalone(NUMERIC + " = '" + mccmnc + "'");
+        }
+        //Modified End by cheng-he for FP4-915 on 2021/07/01
 
         ret = qb.query(db, null, selection, selectionArgs, null, null, sort);
         if (ret == null) {
