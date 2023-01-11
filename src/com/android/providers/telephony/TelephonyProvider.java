@@ -153,7 +153,6 @@ import java.util.zip.CheckedInputStream;
 import java.util.zip.CRC32;
 
 //Add Begin by cheng-he for FP4-915 on 2021/06/18
-import com.android.internal.telephony.dataconnection.ApnSettingUtils;
 import com.android.internal.telephony.uicc.IccRecords;
 import com.android.internal.telephony.uicc.UiccController;
 //Add End by cheng-he for FP4-915 on 2021/06/18
@@ -4190,15 +4189,8 @@ public class TelephonyProvider extends ContentProvider
                 }
             }
 
-            //Modified Begin by cheng-he for FP4-915 on 2021/06/18
-            /*boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
-                    && tm.matchesCurrentSimOperator(ret.getString(numericIndex),
-                            getMvnoTypeIntFromString(ret.getString(mvnoIndex)),
-                            ret.getString(mvnoDataIndex));*/
             boolean isMVNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
-                    && ApnSettingUtils.mvnoMatches(iccRecords,
-                            ret.getString(mvnoIndex), ret.getString(mvnoDataIndex), subId);
-            //Modified End by cheng-he for FP4-915 on 2021/06/18
+                    && isCurrentSimOperator;
             boolean isMNOAPN = !TextUtils.isEmpty(ret.getString(numericIndex))
                     && ret.getString(numericIndex).equals(mccmnc)
                     && TextUtils.isEmpty(ret.getString(mvnoIndex));
