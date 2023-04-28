@@ -108,6 +108,7 @@ import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Telephony;
+import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.TelephonyProtoEnums;
@@ -850,6 +851,40 @@ public class TelephonyProvider extends ContentProvider
             }
         }
 
+        /* FP5-78: Carrier Config Manager for APN update */
+        private XmlPullParser getApnsConfFromCarrierConfig() {
+
+            CarrierConfigManager carrierConfigManager = (CarrierConfigManager) mContext.getSystemService(Context.CARRIER_CONFIG_SERVICE);
+            if (carrierConfigManager == null) {
+                return null;
+            }
+
+            PersistableBundle bundle = carrierConfigManager.getConfig();
+            if (bundle == null) {
+                return null;
+            }
+
+            String name = bundle.getString("apns_conf_name_string");
+            String type = bundle.getString("apns_conf_type_string");
+            String androidPacage = bundle.getString("apns_conf_package_string");
+
+            if (TextUtils.isEmpty(name) || TextUtils.isEmpty(type) || TextUtils.isEmpty(androidPacage)) {
+                return null;
+            }
+
+            try {
+                PackageManager manager = mContext.getPackageManager();
+                Resources resources = manager.getResourcesForApplication(androidPacage);
+                int resId = resources.getIdentifier(name, type, androidPacage);
+
+                return resources.getXml(resId);
+            } catch (Exception e) {
+                loge("Got SQLException while loading apns." + e);
+            }
+
+            return null;
+        }
+
         /**
          *  This function adds APNs from xml file(s) to db. The db may or may not be empty to begin
          *  with.
@@ -881,9 +916,16 @@ public class TelephonyProvider extends ContentProvider
             FileReader confreader = null;
             if (DBG) log("confFile = " + confFile);
             try {
-                confreader = new FileReader(confFile);
-                confparser = Xml.newPullParser();
-                confparser.setInput(confreader);
+
+                /** start FP5-78: Carrier Config Manager for APN update */
+                confparser = getApnsConfFromCarrierConfig();
+                if (confparser == null) {
+                    confreader = new FileReader(confFile);
+                    confparser = Xml.newPullParser();
+                    confparser.setInput(confreader);
+                }
+                /** end FP5-78: Carrier Config Manager for APN update */
+
                 XmlUtils.beginDocument(confparser, "apns");
 
                 // Correctness check. Force internal version and confidential versions to agree
