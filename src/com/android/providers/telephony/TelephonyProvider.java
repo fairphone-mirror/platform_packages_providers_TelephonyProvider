@@ -5293,6 +5293,11 @@ public class TelephonyProvider extends ContentProvider
                         + " AND (" + MVNO_TYPE + "='' OR " + MVNO_MATCH_DATA + "='')"
                         + " AND " + IS_NOT_OWNED_BY_DPC;
             }
+
+            // add for FP5-1342(copy from FP4-1630) apn of MVNO maybe more than 1
+            where = NUMERIC + "='" + simOperator + "'"
+                    + " AND " + IS_NOT_OWNED_BY_DPC;
+
             // Add carrier id APNs
             if (TelephonyManager.UNKNOWN_CARRIER_ID < simCarrierId) {
                 where = where.concat(" OR " + CARRIER_ID + " = '" + simCarrierId + "'" + " AND "
