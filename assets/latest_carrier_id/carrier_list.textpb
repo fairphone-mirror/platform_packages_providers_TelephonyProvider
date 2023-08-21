@@ -718,6 +718,9 @@ carrier_id {
   carrier_attribute {
     mccmnc_tuple: "302690"
     gid1: "41"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "302690"
     gid1: "43"
   }
 }
@@ -2526,9 +2529,11 @@ carrier_id {
   carrier_name: "Telstra"
   carrier_attribute {
     mccmnc_tuple: "50501"
-    mccmnc_tuple: "50539"
     mccmnc_tuple: "50571"
     mccmnc_tuple: "50572"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "50539"
   }
 }
 carrier_id {
@@ -4695,6 +4700,8 @@ carrier_id {
   carrier_name: "St. Pierre-et-Miquelon Télécom"
   carrier_attribute {
     mccmnc_tuple: "30801"
+  }
+  carrier_attribute {
     mccmnc_tuple: "30808"
   }
 }
@@ -4703,8 +4710,14 @@ carrier_id {
   carrier_name: "NOS"
   carrier_attribute {
     mccmnc_tuple: "26803"
+  }
+  carrier_attribute {
     mccmnc_tuple: "26897"
+  }
+  carrier_attribute {
     mccmnc_tuple: "26898"
+  }
+  carrier_attribute {
     mccmnc_tuple: "26899"
   }
 }
@@ -10959,6 +10972,9 @@ carrier_id {
   carrier_attribute {
     mccmnc_tuple: "50501"
     spn: "BOOST"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "50501"
     spn: "Boost"
   }
 }
@@ -11068,9 +11084,15 @@ carrier_id {
   canonical_id: 2517
   carrier_name: "Dish"
   carrier_attribute {
-    mccmnc_tuple: "20809"
-    mccmnc_tuple: "302220"
     mccmnc_tuple: "313340"
+    gid1: "6530"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "303220"
+    gid1: "6530"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "302220"
     gid1: "6530"
   }
 }
@@ -11078,9 +11100,15 @@ carrier_id {
   canonical_id: 2518
   carrier_name: "Boost Mobile - MNO"
   carrier_attribute {
-    mccmnc_tuple: "20809"
-    mccmnc_tuple: "302220"
     mccmnc_tuple: "313340"
+    gid1: "6332"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "303220"
+    gid1: "6332"
+  }
+  carrier_attribute {
+    mccmnc_tuple: "302220"
     gid1: "6332"
   }
 }
@@ -11536,16 +11564,6 @@ carrier_id {
   }
 }
 carrier_id {
-  canonical_id: 2570
-  carrier_name: "Netcom Group"
-  carrier_attribute {
-    mccmnc_tuple: "20801"
-    spn: "Netcom Mobile"
-    spn: "Mobile O"
-    spn: "YouPrice O"
-  }
-}
-carrier_id {
   canonical_id: 2571
   carrier_name: "IZI"
   carrier_attribute {
@@ -11953,17 +11971,4 @@ carrier_id {
   }
   parent_canonical_id: 2560
 }
-carrier_id {
-  canonical_id: 10036
-  carrier_name: "Spectrum NaaS"
-  carrier_attribute {
-    mccmnc_tuple: "311480"
-    gid2: "A701490000000000"
-  }
-  carrier_attribute {
-    mccmnc_tuple: "311480"
-    gid2: "A701490000000001"
-  }
-  parent_canonical_id: 2126
-}
-version: 117440541
+version: 100663325
