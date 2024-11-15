@@ -964,9 +964,9 @@ public class TelephonyProvider extends ContentProvider
         }
 
         private boolean isFP5(){
-            String mBuildProduct = SystemProperties.get("ro.build.product");
-            log("Build Product = " + mBuildProduct + ".");
-            return "FP5".equals(mBuildProduct);
+            String fingerprint = SystemProperties.get("ro.build.fingerprint" , "");
+            log("Build product's fingerprint= " + fingerprint + ".");
+            return fingerprint.contains("FP5");
         }
 
         private String getCustomerCarrierConfigVersion() {
