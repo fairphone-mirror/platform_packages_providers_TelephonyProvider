@@ -158,6 +158,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.zip.CRC32;
 import java.util.zip.CheckedInputStream;
+import android.content.pm.PackageInfo;
 
 public class TelephonyProvider extends ContentProvider
 {
@@ -216,6 +217,7 @@ public class TelephonyProvider extends ContentProvider
 
     private static final String BUILD_ID_FILE = "build-id";
     private static final String RO_BUILD_ID = "ro_build_id";
+    private static final String RO_Ccc_VER = "fp_carrier_config_version";
 
     private static final String ENFORCED_FILE = "dpc-apn-enforced";
     private static final String ENFORCED_KEY = "enforced";
@@ -793,7 +795,7 @@ public class TelephonyProvider extends ContentProvider
     public class DatabaseHelper extends SQLiteOpenHelper {
         // Context to access resources with
         private Context mContext;
-
+        private static final String mPlatformCarrierConfigPackage = "com.fp.customercarrierconfig";
         /**
          * DatabaseHelper helper class for loading apns into a database.
          *
@@ -896,6 +898,27 @@ public class TelephonyProvider extends ContentProvider
             }
             return checkSum;
         }
+        /* add by zhangrenjie for FP5V-13 begin */
+
+        private long getChecksum(InputStream inputStream) {
+            CRC32 checkSummer = new CRC32();
+            long checkSum = -1;
+            try (CheckedInputStream cis =
+                new CheckedInputStream(inputStream, checkSummer)){
+                byte[] buf = new byte[128];
+                if(cis != null) {
+                    while(cis.read(buf) >= 0) {
+                        // Just read for checksum to get calculated.
+                    }
+                }
+                checkSum = checkSummer.getValue();
+                if (DBG) log("Checksum for fp carrier config is " + checkSum);
+            } catch (Exception e) {
+                loge("fp carrier config check sum error :" + e);
+            }
+            return checkSum;
+        }
+        /* add by zhangrenjie for FP5V-13 end */
 
         private byte[] toByteArray(InputStream input) throws IOException {
             byte[] buffer = new byte[128];
@@ -931,6 +954,8 @@ public class TelephonyProvider extends ContentProvider
             return confFile;
         }
 
+        /* add by zhangrenjie for FP5V-13 begin */
+
         /**
          * This function computes checksum for the file to be read and compares it against the
          * last read file. DB needs to be updated only if checksum has changed, or old checksum does
@@ -939,12 +964,73 @@ public class TelephonyProvider extends ContentProvider
          */
         private boolean apnDbUpdateNeeded() {
             File confFile = getApnConfFile();
-            long newChecksum = getChecksum(confFile);
+            long newChecksum;
+            if (useCustomerCarrierConfig()){
+                newChecksum = getChecksum(getInputStreamFromCarrierConfig());
+            }else {
+                newChecksum = getChecksum(confFile);
+            }
             long oldChecksum = getApnConfChecksum();
             if (DBG) log("newChecksum: " + newChecksum);
             if (DBG) log("oldChecksum: " + oldChecksum);
-            return newChecksum != oldChecksum;
+            if (newChecksum == oldChecksum) {
+                return false;
+            } else {
+                return true;
+            }
         }
+
+        private boolean useCustomerCarrierConfig(){
+            try {
+                PackageManager manager = getContext().getPackageManager();
+                manager.getPackageInfo(mPlatformCarrierConfigPackage, 0);
+                return /*!isFP5()*/true;
+            } catch (PackageManager.NameNotFoundException e) {
+                loge("No existed" + mPlatformCarrierConfigPackage + ".");
+                return false;
+            }
+        }
+
+        /*private boolean isFP5(){
+            String mBuildProduct = SystemProperties.get("ro.build.product");
+            log("Build Product = " + mBuildProduct + ".");
+            return "FP5".equals(mBuildProduct);
+        }*/
+
+        private String getCustomerCarrierConfigVersion() {
+            try {
+                PackageInfo info = getContext().getPackageManager().getPackageInfo(mPlatformCarrierConfigPackage, 0);
+                return Long.toString(info.getLongVersionCode());
+            } catch (PackageManager.NameNotFoundException e) {
+                return null;
+            }
+        }
+        private InputStream getInputStreamFromCarrierConfig() {
+            try {
+                PackageManager manager = getContext().getPackageManager();
+                Resources resources = manager.getResourcesForApplication(mPlatformCarrierConfigPackage);
+                int resId = resources.getIdentifier("apns-conf", "xml", mPlatformCarrierConfigPackage);
+                return resources.openRawResource(resId);
+            } catch (Exception e) {
+                loge("Got SQLException while loading apns." + e);
+            }
+            return null;
+        }
+        private XmlPullParser getApnsConfFromCarrierConfig() {
+            if(!useCustomerCarrierConfig()){
+                return null;
+            }
+            try {
+                PackageManager manager = getContext().getPackageManager();
+                Resources resources = manager.getResourcesForApplication(mPlatformCarrierConfigPackage);
+                int resId = resources.getIdentifier("apns-conf", "xml", mPlatformCarrierConfigPackage);
+                return resources.getXml(resId);
+            } catch (Exception e) {
+                loge("Got SQLException while loading apns." + e);
+            }
+            return null;
+        }
+        /* add by zhangrenjie for FP5V-13 end */
 
         /**
          *  This function adds APNs from xml file(s) to db. The db may or may not be empty to begin
@@ -969,17 +1055,25 @@ public class TelephonyProvider extends ContentProvider
             } else {
                 loge("initDatabase: resources=null");
             }
+            /* add by zhangrenjie for FP5V-13 begin */
 
             // Read external APNS data (partner-provided)
             XmlPullParser confparser = null;
+            boolean useCccApnConf = false;
             File confFile = getApnConfFile();
 
             FileReader confreader = null;
             if (DBG) log("confFile = " + confFile);
             try {
-                confreader = new FileReader(confFile);
-                confparser = Xml.newPullParser();
-                confparser.setInput(confreader);
+                confparser = getApnsConfFromCarrierConfig();
+                if (confparser == null) {
+                    confreader = new FileReader(confFile);
+                    confparser = Xml.newPullParser();
+                    confparser.setInput(confreader);
+                    if (DBG) log("confFile = " + confFile);
+                } else {
+                    useCccApnConf = true;
+                }
                 XmlUtils.beginDocument(confparser, "apns");
 
                 // Correctness check. Force internal version and confidential versions to agree
@@ -1027,9 +1121,14 @@ public class TelephonyProvider extends ContentProvider
                 }
 
                 // Update the stored checksum
-                setApnConfChecksum(getChecksum(confFile));
+                if (useCccApnConf) {
+                    setApnConfChecksum(getChecksum(getInputStreamFromCarrierConfig()));
+                } else {
+                    setApnConfChecksum(getChecksum(confFile));
+                }
             }
             if (VDBG) log("dbh.initDatabase:- db=" + db);
+            /* add by zhangrenjie for FP5V-13 end */
 
         }
 
@@ -3475,7 +3574,19 @@ public class TelephonyProvider extends ContentProvider
         String newBuildId = SystemProperties.get("ro.build.id", null);
         SharedPreferences sp = getContext().getSharedPreferences(BUILD_ID_FILE,
                 Context.MODE_PRIVATE);
-        if (!TextUtils.isEmpty(newBuildId)) {
+        /* add by zhangrenjie for FP5V-13 begin */
+        String newCccVersion = "";
+        boolean isNewVersion = false;
+        if (mOpenHelper.useCustomerCarrierConfig()){
+            String oldCccVersion = sp.getString(RO_Ccc_VER, "");
+            newCccVersion = mOpenHelper.getCustomerCarrierConfigVersion();
+            if (!newCccVersion.equals(oldCccVersion)){
+                localLog("onCreate: FP carrier config version changed from " + oldCccVersion + " to " + newCccVersion);
+                isNewVersion = true;
+            } else {
+                log("onCreate: FP carrier config version did not change: " + oldCccVersion);
+            }
+        } else if (!TextUtils.isEmpty(newBuildId)) {
             // Check if build id has changed
             String oldBuildId = sp.getString(RO_BUILD_ID, "");
             if (!newBuildId.equals(oldBuildId)) {
@@ -3488,7 +3599,7 @@ public class TelephonyProvider extends ContentProvider
             if (VDBG) log("onCreate: newBuildId is empty");
         }
 
-        if (isNewBuild) {
+        if (isNewVersion | isNewBuild) {
             if (!apnSourceServiceExists(getContext())) {
                 // Update APN DB
                 updateApnDb();
@@ -3499,10 +3610,14 @@ public class TelephonyProvider extends ContentProvider
         }
 
         // Write build id to SharedPreferences after APNs have been updated above by updateApnDb()
-        if (!TextUtils.isEmpty(newBuildId)) {
+        if (!TextUtils.isEmpty(newCccVersion)) {
+            if (isNewVersion) log("onCreate: updating Ccc version to " + newCccVersion);
+            sp.edit().putString(RO_Ccc_VER, newCccVersion).apply();
+        } else if (!TextUtils.isEmpty(newBuildId)) {
             if (isNewBuild) log("onCreate: updating build id to " + newBuildId);
             sp.edit().putString(RO_BUILD_ID, newBuildId).apply();
         }
+        /* add by zhangrenjie for FP5V-13 end */
 
         SharedPreferences spEnforcedFile = getContext().getSharedPreferences(ENFORCED_FILE,
                 Context.MODE_PRIVATE);
